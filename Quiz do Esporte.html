@@ -1,0 +1,203 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Quiz do Esporte</title>
+<style>
+/* layout: coluna única, placar no topo, abas, uma folha de perguntas */
+:root{--bg:#eef3ef;--card:#fff;--fg:#12241b;--mut:#52675b;--line:#cbd8cf;--accent:#0b6b43;--on:#fff;--bad:#b3261e;--board:#0f2a1e;--lime:#d7f75b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1510;--card:#13221a;--fg:#e8f2ec;--mut:#9db3a6;--line:#2a4034;--accent:#5fd39a;--on:#07150e;--bad:#ff8a80;--board:#050d09;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1510;--card:#13221a;--fg:#e8f2ec;--mut:#9db3a6;--line:#2a4034;--accent:#5fd39a;--on:#07150e;--bad:#ff8a80;--board:#050d09;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding-block:24px;padding-left:16px;padding-right:16px}
+header{background:var(--board);color:#fff;border-radius:12px;padding:20px}
+h1{margin:0;font-size:2rem;text-transform:uppercase;letter-spacing:.03em;color:var(--lime)}
+header p{margin:4px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:16px;min-width:0;overflow-wrap:anywhere}
+input[type=text]{box-sizing:border-box;width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);margin:6px 0 12px}
+button{font:inherit;font-weight:600;cursor:pointer;border-radius:8px;padding:10px 18px;border:1px solid var(--accent);background:var(--accent);color:var(--on)}
+button:disabled{opacity:.6;cursor:default}
+nav{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+nav button{background:transparent;color:var(--accent)}
+nav button[aria-selected=true]{background:var(--accent);color:var(--on)}
+fieldset{border:1px solid var(--line);background:var(--card);border-radius:10px;margin:16px 0 0;padding:12px 16px;min-width:0}
+legend{font-weight:700;padding:0 4px}
+label.op{display:flex;gap:8px;padding:6px 0;cursor:pointer}
+.ok{color:var(--accent)}.no{color:var(--bad)}.mut{color:var(--mut)}
+summary{cursor:pointer;font-weight:700;list-style:none;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+summary::-webkit-details-marker{display:none}
+.seta{font-size:1.6rem;line-height:1;color:var(--accent);transform:rotate(-90deg);transition:transform .2s}
+details[open] .seta{transform:none}
+@media (prefers-reduced-motion:reduce){.seta{transition:none}}
+.tabela{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:6px;border-bottom:1px solid var(--line)}
+.alts{list-style:none;padding:0;margin:6px 0 14px}
+.alts li{padding:4px 8px;border:1px solid transparent;border-radius:6px}
+.alts .escolhida{border:2px solid currentColor;font-weight:700}
+.alts .certa,.alts .gabarito{color:var(--accent)}.alts .errada{color:var(--bad)}
+ol{padding-left:22px}
+#sair{margin-left:auto}
+</style>
+<main class="wrap">
+<header><h1>Quiz do Esporte</h1><p id="saudacao">10 perguntas. Mostre o que você sabe.</p></header>
+
+<form id="login" class="card">
+  <label for="nome">Seu nome</label>
+  <input type="text" id="nome" maxlength="40" autocomplete="name" required>
+  <button type="submit">Login</button>
+</form>
+
+<div id="app" hidden>
+  <nav role="tablist">
+    <button type="button" role="tab" id="tQuiz" aria-selected="true">Perguntas</button>
+    <button type="button" role="tab" id="tResp" aria-selected="false">Respostas</button>
+    <button type="button" id="sair">Sair</button>
+  </nav>
+  <section id="quiz">
+    <form id="form"></form>
+    <div id="resultado" class="card" hidden></div>
+  </section>
+  <section id="respostas" hidden>
+    <p id="status" class="mut">Carregando respostas…</p>
+    <div id="lista"></div>
+  </section>
+</div>
+</main>
+<script>
+const Q=[
+["Quantos jogadores cada time possui em campo no futebol?", ["5 jogadores", "11 jogadores", "7 jogadores", "9 jogadores"], 1],
+["Qual esporte utiliza uma cesta e uma bola?", ["Vôlei", "Futebol", "Basquete", "Natação"], 2],
+["Qual esporte utiliza uma raquete e uma peteca?", ["Badminton", "Futebol", "Handebol", "Atletismo"], 0],
+["Em qual esporte os jogadores usam as mãos para passar a bola e fazer gols?", ["Tênis", "Handebol", "Natação", "Ciclismo"], 1],
+["Qual esporte é praticado dentro de uma piscina?", ["Corrida", "Futebol", "Natação", "Basquete"], 2],
+["Qual país é conhecido como o país do futebol?", ["Japão", "Brasil", "Canadá", "Alemanha"], 1],
+["Qual esporte utiliza uma bola oval?", ["Rugby", "Vôlei", "Tênis", "Basquete"], 0],
+["Quantos jogadores de cada equipe ficam em quadra no basquete?", ["6 jogadores", "7 jogadores", "5 jogadores", "11 jogadores"], 2],
+["Qual esporte utiliza uma rede no meio da quadra e não permite segurar a bola?", ["Vôlei", "Futebol", "Handebol", "Rugby"], 0],
+["De quantos em quantos anos acontecem os Jogos Olímpicos de Verão?", ["2 anos", "3 anos", "4 anos", "5 anos"], 2]];
+// rodadas anteriores continuam visíveis na aba Respostas
+const RODADAS={jogadas:[
+["Quantos jogadores de cada time começam em campo numa partida de futebol?", ["9", "10", "11", "12"], 2],
+["Qual seleção masculina venceu mais Copas do Mundo de futebol?", ["Alemanha", "Brasil", "Itália", "Argentina"], 1],
+["Quantos jogadores de cada equipe ficam em quadra no vôlei?", ["5", "6", "7", "8"], 1],
+["Quanto vale um lance livre no basquete?", ["1 ponto", "2 pontos", "3 pontos", "4 pontos"], 0],
+["De quantos em quantos anos acontecem os Jogos Olímpicos de Verão?", ["2", "3", "4", "5"], 2],
+["Qual torneio de tênis do Grand Slam é jogado no saibro?", ["Wimbledon", "US Open", "Australian Open", "Roland Garros"], 3],
+["Qual é a distância oficial de uma maratona?", ["21,097 km", "35 km", "42,195 km", "50 km"], 2],
+["Usain Bolt competiu por qual país?", ["Estados Unidos", "Jamaica", "Quênia", "Canadá"], 1],
+["Quem é conhecido como o Rei do Futebol?", ["Maradona", "Pelé", "Zico", "Messi"], 1],
+["Quantos títulos mundiais de Fórmula 1 Ayrton Senna conquistou?", ["1", "2", "3", "4"], 2]],jogadas2:[
+["Em que ano foi disputada a primeira Copa do Mundo de futebol?",["1926","1928","1930","1934"],2],
+["Em que ano as mulheres competiram pela primeira vez nos Jogos Olímpicos?",["1896","1900","1912","1928"],1],
+["Qual era o nome original do voleibol?",["Mintonette","Faustball","Netball","Newcomb"],0],
+["Quantas regras tinha o basquete criado por James Naismith?",["10","15","13","21"],2],
+["Qual é a altura oficial do aro de basquete em relação ao chão?",["2,90 m","3,00 m","3,10 m","3,05 m"],3],
+["Qual é a distância aproximada da marca do pênalti até a linha do gol?",["9 m","11 m","12 m","10 m"],1],
+["Quem conquistou a primeira medalha de ouro olímpica do Brasil?",["Adhemar Ferreira da Silva","Afrânio da Costa","Guilherme Paraense","Maria Lenk"],2],
+["Quantas bolas há na mesa no início de uma partida de snooker, contando a branca?",["22","21","16","19"],0],
+["Onde Ayrton Senna conquistou sua primeira vitória na Fórmula 1?",["Mônaco","Estoril","Detroit","Spa-Francorchamps"],1],
+["Em que ano Gustavo Kuerten venceu Roland Garros pela primeira vez?",["1996","2000","2001","1997"],3]],jogadas3:Q};
+const $=id=>document.getElementById(id);
+const el=(t,txt,c)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e};
+const abertos=new Set();
+let jogador="",db=null,docs=[],pendente=null;
+
+function montar(){
+  const f=$("form");f.textContent="";
+  Q.forEach(([p,ops],i)=>{
+    const fs=el("fieldset");fs.append(el("legend",(i+1)+". "+p));
+    ops.forEach((o,j)=>{const l=el("label",null,"op"),r=el("input");r.type="radio";r.name="q"+i;r.id="q"+i+"_"+j;r.value=j;r.required=true;l.append(r,el("span",o));fs.append(l)});
+    f.append(fs);
+  });
+  const b=el("button","Enviar respostas");b.type="submit";b.id="enviar";b.style.marginTop="16px";f.append(b);
+  f.hidden=false;$("resultado").hidden=true;
+}
+function detalhe(resp,perg=Q){
+  const ol=el("ol");
+  perg.forEach(([p,ops,c],i)=>{
+    const li=el("li",p),v=resp[i],ul=el("ul",null,"alts");
+    ops.forEach((o,j)=>{
+      const x=el("li",o,j===v?(j===c?"escolhida certa":"escolhida errada"):(j===c?"gabarito":""));
+      if(j===v)x.append(el("b",j===c?" ✔ escolhida (certa)":" ✘ escolhida (errada)"));
+      else if(j===c)x.append(el("b"," ✔ resposta certa"));
+      ul.append(x);
+    });
+    li.append(ul);ol.append(li);
+  });
+  return ol;
+}
+const acertos=(r,perg=Q)=>perg.reduce((n,q,i)=>n+(r[i]===q[2]),0);
+const erro=(r,perg=Q)=>Math.round((perg.length-acertos(r,perg))*100/perg.length);
+
+function desenhar(){
+  const L=$("lista");L.textContent="";
+  const validos=docs.filter(d=>typeof d.nome==="string"&&Array.isArray(d.respostas)).sort((a,b)=>(b.quando||0)-(a.quando||0));
+  $("status").textContent=validos.length?validos.length+" participação(ões) registrada(s)":"Ninguém respondeu ainda. Responda as perguntas para aparecer aqui.";
+  const T=new Map();
+  validos.forEach(d=>{
+    const k=d.nome.trim().toLowerCase(),u=T.get(k)||{nome:d.nome,n:0,e:0};
+    u.n++;u.e+=erro(d.respostas,RODADAS[d.rodada]);T.set(k,u);
+  });
+  if(T.size){
+    const box=el("div",null,"card tabela"),tb=el("table"),h=el("tr");
+    ["Usuário","Tentativas","% de erro (média)"].forEach(t=>h.append(el("th",t)));tb.append(h);
+    T.forEach(u=>{const tr=el("tr");tr.append(el("td",u.nome),el("td",u.n),el("td",Math.round(u.e/u.n)+"%"));tb.append(tr)});
+    box.append(tb);L.append(box);
+  }
+  validos.forEach(d=>{
+    const perg=RODADAS[d.rodada];
+    const c=el("details",null,"card");c.open=abertos.has(d.nome+d.quando);
+    c.addEventListener("toggle",()=>c.open?abertos.add(d.nome+d.quando):abertos.delete(d.nome+d.quando));
+    const sm=el("summary"),seta=el("span","▼","seta");seta.setAttribute("aria-hidden","true");
+    sm.append(seta,el("span",d.nome+" — "+acertos(d.respostas,perg)+"/10 · "+erro(d.respostas,perg)+"% de erro"));c.append(sm);
+    if(d.quando)c.append(el("div",new Date(d.quando).toLocaleString("pt-BR"),"mut"));
+    if(d.rodada!=="jogadas3")c.append(el("div","Tentativa feita com perguntas anteriores","mut"));
+    c.append(detalhe(d.respostas,perg));L.append(c);
+  });
+}
+const conectado=(async()=>{
+  try{db=await window.claude?.use("db")??null}catch(e){db=null}
+  if(!db){$("status").textContent="As respostas compartilhadas não estão disponíveis aqui. Abra o site pelo link publicado, conectado a uma conta.";return}
+  const partes={};
+  Object.keys(RODADAS).forEach(rodada=>db.collection(rodada).onSnapshot(
+    snap=>{partes[rodada]=snap.docs.map(d=>({...d.data(),rodada}));docs=Object.values(partes).flat();desenhar()},
+    ()=>{$("status").textContent="Não foi possível carregar as respostas. Recarregue a página."}));
+})();
+
+async function salvar(){
+  const aviso=$("aviso"),btn=$("denovo");
+  aviso.textContent="Salvando…";aviso.className="mut";$("tentar").hidden=true;
+  try{
+    await conectado;
+    if(!db)throw 0;
+    await db.collection("jogadas3").doc(pendente.id).set(pendente.dados);
+    aviso.textContent="Suas respostas foram salvas na aba Respostas.";aviso.className="ok";
+  }catch(e){
+    aviso.textContent="Suas respostas não foram salvas. Você precisa de permissão para participar neste link.";aviso.className="no";$("tentar").hidden=false;
+  }
+  btn.disabled=false;
+}
+$("form").addEventListener("submit",e=>{
+  e.preventDefault();
+  const resp=Q.map((q,i)=>Number(new FormData($("form")).get("q"+i)));
+  pendente={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),dados:{nome:jogador,respostas:resp,quando:Date.now()}};
+  const r=$("resultado");r.textContent="";
+  const av=el("p");av.id="aviso";
+  const t=el("button","Tentar salvar de novo");t.type="button";t.id="tentar";t.onclick=salvar;
+  const n=el("button","Jogar novamente");n.type="button";n.id="denovo";n.disabled=true;n.style.marginLeft="8px";n.onclick=()=>{montar();scrollTo(0,0)};
+  r.append(el("h2",jogador+", você acertou "+acertos(resp)+" de 10 ("+erro(resp)+"% de erro)"),av,detalhe(resp),t,n);
+  $("form").hidden=true;r.hidden=false;scrollTo(0,0);salvar();
+});
+function aba(resp){
+  $("quiz").hidden=resp;$("respostas").hidden=!resp;
+  $("tQuiz").setAttribute("aria-selected",!resp);$("tResp").setAttribute("aria-selected",resp);
+}
+$("tQuiz").onclick=()=>aba(false);
+$("tResp").onclick=()=>aba(true);
+$("login").addEventListener("submit",e=>{
+  e.preventDefault();
+  jogador=$("nome").value.trim();
+  if(!jogador){$("nome").value="";$("nome").reportValidity();return}
+  $("saudacao").textContent="Jogando: "+jogador;
+  montar();aba(false);$("login").hidden=true;$("app").hidden=false;
+});
+$("sair").onclick=()=>{$("app").hidden=true;$("login").hidden=false;$("nome").value="";$("saudacao").textContent="10 perguntas. Mostre o que você sabe."};
+</script>
+
+</body></html>
